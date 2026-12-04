@@ -47,8 +47,6 @@ export default function JobsPage() {
   const [location, setLocation] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [externalJobsEnabled, setExternalJobsEnabled] = useState(false)
-  const [externalSourceWarnings, setExternalSourceWarnings] = useState([])
   const [notice, setNotice] = useState('')
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
@@ -125,8 +123,6 @@ export default function JobsPage() {
         .then((results) => {
           if (!active) return
           setJobs(results.jobs)
-          setExternalJobsEnabled(results.externalJobsEnabled)
-          setExternalSourceWarnings(results.externalSourceWarnings)
           setError('')
         })
         .catch((loadError) => {
@@ -289,9 +285,7 @@ export default function JobsPage() {
           <Plus size={15} /> {businessProfile ? 'Post a role' : 'Set up company to post'}
         </button>
       </AppPageHeader>
-      <div className="jobs-account-banner"><BriefcaseBusiness size={16} /><span><strong>Community + employer listings</strong> · Find member-posted roles alongside jobs from configured Greenhouse and SmartRecruiters career boards. External listings link to the employer to apply; member applications stay in iConnect.</span></div>
-      {filter === 'All opportunities' && !externalJobsEnabled && <p className="jobs-source-notice">External job boards are not configured yet. iConnect needs each employer’s public careers-board ID; these providers do not offer one feed for every company.</p>}
-      {filter === 'All opportunities' && externalSourceWarnings.length > 0 && <p className="jobs-source-notice" role="status">Some external career boards could not be reached. Showing the listings that are available.</p>}
+      <div className="jobs-account-banner"><BriefcaseBusiness size={16} /><span><strong>Jobs posted by companies on iConnect</strong> · Every listing comes from a company that submitted its business details and CAC document. Apply right here, and track your application in iConnect. Hiring? Set up your company profile and post a job in minutes.</span></div>
       {error && <p className="feed-interaction-notice feed-error" role="alert">{error}</p>}
       {notice && <p className="feed-interaction-notice" role="status">{notice}</p>}
 
@@ -361,7 +355,7 @@ export default function JobsPage() {
         <article className="job-card" key={job.id}>
           <div className="job-company-mark">{job.companyImageUrl ? <img src={job.companyImageUrl} alt={`${job.company} logo`} /> : job.company.slice(0, 2).toUpperCase()}</div>
             <div className="job-info">
-              <span className="job-match-label"><i /> {job.source ? `${job.source} · External listing` : job.isOwner ? 'Your listing' : `Posted by @${job.poster.username}`}</span>
+              <span className="job-match-label"><i /> {job.isOwner ? 'Your listing' : `Posted by @${job.poster.username}`}</span>
             <h3>{job.title}</h3>
             <strong>{job.company}</strong>
             <p className="job-summary">{job.summary}</p>
@@ -370,21 +364,19 @@ export default function JobsPage() {
             <details className="job-description"><summary>Role details</summary><p>{job.description}</p></details>
           </div>
           <div className="job-card-actions">
-            {!job.source && !job.isOwner && <button className={job.isSaved ? 'job-save saved' : 'job-save'} type="button" onClick={() => toggleSaved(job)} disabled={savingJobIds.includes(job.id)} aria-label={job.isSaved ? 'Unsave job' : 'Save job'} aria-pressed={job.isSaved}><Bookmark size={17} fill={job.isSaved ? 'currentColor' : 'none'} /></button>}
-            {job.source
-              ? <a className="job-apply" href={job.externalUrl} target="_blank" rel="noreferrer">Apply on {job.source}</a>
-              : job.isOwner
+            {!job.isOwner && <button className={job.isSaved ? 'job-save saved' : 'job-save'} type="button" onClick={() => toggleSaved(job)} disabled={savingJobIds.includes(job.id)} aria-label={job.isSaved ? 'Unsave job' : 'Save job'} aria-pressed={job.isSaved}><Bookmark size={17} fill={job.isSaved ? 'currentColor' : 'none'} /></button>}
+            {job.isOwner
               ? <button className="job-apply" type="button" onClick={() => toggleApplicants(job)}><Users size={14} /> Applicants {job.applicationCount}</button>
               : job.appliedByMe
                 ? <button className="job-apply" type="button" disabled>Applied</button>
                 : <button className="job-apply" type="button" onClick={() => { setApplyingJobId(job.id); setCoverLetter('') }}>Apply</button>}
           </div>
-          {!job.source && applyingJobId === job.id && <form className="job-application-form" onSubmit={(event) => submitApplication(event, job)}>
+          {applyingJobId === job.id && <form className="job-application-form" onSubmit={(event) => submitApplication(event, job)}>
             <label htmlFor={`application-${job.id}`}>Short note to the poster (optional)</label>
             <textarea id={`application-${job.id}`} maxLength={2000} rows={4} value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} />
             <div><button className="app-primary-button" type="submit" disabled={pendingApplicationId === job.id}>{pendingApplicationId === job.id ? 'Sending…' : 'Send application'}</button><button className="app-secondary-button" type="button" onClick={() => setApplyingJobId('')}>Cancel</button></div>
           </form>}
-          {!job.source && applicantJobId === job.id && <div className="job-applicants-panel">
+          {applicantJobId === job.id && <div className="job-applicants-panel">
             <h4>Applications</h4>
             {loadingApplicants ? <p>Loading applications…</p> : applicantsByJob[job.id]?.length ? applicantsByJob[job.id].map((application) => <article key={application.id}><strong>{application.applicant.name} <span>@{application.applicant.username}</span></strong><p>{application.coverLetter || 'No note included.'}</p></article>) : <p>No applications yet.</p>}
           </div>}
