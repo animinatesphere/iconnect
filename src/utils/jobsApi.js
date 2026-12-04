@@ -47,11 +47,7 @@ export async function getJobs({ query = '', location = '', workplaceType = '', v
   if (view !== 'all') params.set('view', view)
   const search = params.toString()
   const payload = await apiRequest(`/api/jobs${search ? `?${search}` : ''}`)
-  return {
-    jobs: payload.jobs,
-    externalJobsEnabled: payload.externalJobsEnabled,
-    externalSourceWarnings: payload.externalSourceWarnings ?? [],
-  }
+  return { jobs: payload.jobs }
 }
 
 export async function createJob(input) {
