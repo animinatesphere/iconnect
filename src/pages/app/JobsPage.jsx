@@ -355,7 +355,7 @@ export default function JobsPage() {
         <article className="job-card" key={job.id}>
           <div className="job-company-mark">{job.companyImageUrl ? <img src={job.companyImageUrl} alt={`${job.company} logo`} /> : job.company.slice(0, 2).toUpperCase()}</div>
             <div className="job-info">
-              <span className="job-match-label"><i /> {job.isOwner ? 'Your listing' : `Posted by @${job.poster.username}`}</span>
+              <span className="job-match-label"><i /> {job.isOwner ? 'Your listing' : job.poster?.username ? `Posted by @${job.poster.username}` : `Posted by ${job.company}`}</span>
             <h3>{job.title}</h3>
             <strong>{job.company}</strong>
             <p className="job-summary">{job.summary}</p>
@@ -364,19 +364,21 @@ export default function JobsPage() {
             <details className="job-description"><summary>Role details</summary><p>{job.description}</p></details>
           </div>
           <div className="job-card-actions">
-            {!job.isOwner && <button className={job.isSaved ? 'job-save saved' : 'job-save'} type="button" onClick={() => toggleSaved(job)} disabled={savingJobIds.includes(job.id)} aria-label={job.isSaved ? 'Unsave job' : 'Save job'} aria-pressed={job.isSaved}><Bookmark size={17} fill={job.isSaved ? 'currentColor' : 'none'} /></button>}
-            {job.isOwner
+            {!job.isOwner && job.poster && <button className={job.isSaved ? 'job-save saved' : 'job-save'} type="button" onClick={() => toggleSaved(job)} disabled={savingJobIds.includes(job.id)} aria-label={job.isSaved ? 'Unsave job' : 'Save job'} aria-pressed={job.isSaved}><Bookmark size={17} fill={job.isSaved ? 'currentColor' : 'none'} /></button>}
+            {!job.poster
+              ? (job.externalUrl ? <a className="job-apply" href={job.externalUrl} target="_blank" rel="noreferrer">View job</a> : null)
+              : job.isOwner
               ? <button className="job-apply" type="button" onClick={() => toggleApplicants(job)}><Users size={14} /> Applicants {job.applicationCount}</button>
               : job.appliedByMe
                 ? <button className="job-apply" type="button" disabled>Applied</button>
                 : <button className="job-apply" type="button" onClick={() => { setApplyingJobId(job.id); setCoverLetter('') }}>Apply</button>}
           </div>
-          {applyingJobId === job.id && <form className="job-application-form" onSubmit={(event) => submitApplication(event, job)}>
+          {job.poster && applyingJobId === job.id && <form className="job-application-form" onSubmit={(event) => submitApplication(event, job)}>
             <label htmlFor={`application-${job.id}`}>Short note to the poster (optional)</label>
             <textarea id={`application-${job.id}`} maxLength={2000} rows={4} value={coverLetter} onChange={(event) => setCoverLetter(event.target.value)} />
             <div><button className="app-primary-button" type="submit" disabled={pendingApplicationId === job.id}>{pendingApplicationId === job.id ? 'Sending…' : 'Send application'}</button><button className="app-secondary-button" type="button" onClick={() => setApplyingJobId('')}>Cancel</button></div>
           </form>}
-          {applicantJobId === job.id && <div className="job-applicants-panel">
+          {job.poster && applicantJobId === job.id && <div className="job-applicants-panel">
             <h4>Applications</h4>
             {loadingApplicants ? <p>Loading applications…</p> : applicantsByJob[job.id]?.length ? applicantsByJob[job.id].map((application) => <article key={application.id}><strong>{application.applicant.name} <span>@{application.applicant.username}</span></strong><p>{application.coverLetter || 'No note included.'}</p></article>) : <p>No applications yet.</p>}
           </div>}
